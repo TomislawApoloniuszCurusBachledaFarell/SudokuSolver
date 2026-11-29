@@ -1,6 +1,59 @@
+# Visual Studio
+.vs/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.VC.opendb
+*.opendb
+ipch/
+
+# Build output
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+[Ww][Ii][Nn]32/
+bld/
+Bin/
+Obj/
+
+# Compiler and linker artifacts
+*.obj
+*.iobj
+*.pch
+*.pdb
+*.ipdb
+*.idb
+*.ilk
+*.exp
+*.lib
+*.exe
+*.dll
+*.recipe
+*.tlog
+*.log
+*.lastbuildstate
+*.FileListAbsolute.txt
+*.Build.CppClean.log
+
+# CUDA
 *.i
 *.ii
 *.gpu
 *.ptx
 *.cubin
 *.fatbin
+*.cu.cache
+*.deps
+.nv/
+nsight/
+
+# Local tool caches
+.cache/
+*.tmp
+*.temp

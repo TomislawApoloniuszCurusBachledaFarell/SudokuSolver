@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="validation.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="io.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="cpu_solver.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{97cdbbf2-5cc1-4f24-a99f-205c9b75e564}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{d79044e8-9552-41c5-9d89-ac347166ee69}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="board.hpp">
+      <Filter>include</Filter>
+    </ClInclude>
+    <ClInclude Include="result.hpp">
+      <Filter>include</Filter>
+    </ClInclude>
+    <ClInclude Include="validate.hpp">
+      <Filter>include</Filter>
+    </ClInclude>
+    <ClInclude Include="io.hpp">
+      <Filter>include</Filter>
+    </ClInclude>
+    <ClInclude Include="cpu_solver.hpp">
+      <Filter>include</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

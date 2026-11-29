@@ -1,0 +1,14 @@
+#if !defined(_MSVC_LANG) || _MSVC_LANG < 202002L
+#undef _MSVC_LANG
+#define _MSVC_LANG 202002L
+#endif
+
+#if !defined(_HAS_CXX17) || _HAS_CXX17 == 0
+#undef _HAS_CXX17
+#define _HAS_CXX17 1
+#endif
+
+#if !defined(_HAS_CXX20) || _HAS_CXX20 == 0
+#undef _HAS_CXX20
+#define _HAS_CXX20 1
+#endif

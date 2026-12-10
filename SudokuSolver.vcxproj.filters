@@ -11,6 +11,9 @@
     <ClCompile Include="cpu_solver.cpp">
       <Filter>src</Filter>
     </ClCompile>
+    <CudaCompile Include="gpu_solver.cu">
+      <Filter>src</Filter>
+    </CudaCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="include">
@@ -36,5 +39,14 @@
     <ClInclude Include="cpu_solver.hpp">
       <Filter>include</Filter>
     </ClInclude>
+    <ClInclude Include="gpu_solver.hpp">
+      <Filter>include</Filter>
+    </ClInclude>
+    <ClInclude Include="packed_board.hpp">
+      <Filter>include</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="input.txt" />
   </ItemGroup>
 </Project>

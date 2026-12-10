@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="cpu_solver.cpp" />
+    <CudaCompile Include="gpu_solver.cu" />
     <ClCompile Include="io.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="validation.cpp" />
@@ -19,7 +20,9 @@
   <ItemGroup>
     <ClInclude Include="board.hpp" />
     <ClInclude Include="cpu_solver.hpp" />
+    <ClInclude Include="gpu_solver.hpp" />
     <ClInclude Include="io.hpp" />
+    <ClInclude Include="packed_board.hpp" />
     <ClInclude Include="result.hpp" />
     <ClInclude Include="validate.hpp" />
   </ItemGroup>
@@ -38,18 +41,23 @@
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <CudaBuildCustomizationsPath Condition="Exists('$(VCTargetsPath)\BuildCustomizations\CUDA 13.5.props')">$(VCTargetsPath)\BuildCustomizations</CudaBuildCustomizationsPath>
+    <CudaBuildCustomizationsPath Condition="'$(CudaBuildCustomizationsPath)' == '' AND Exists('$(CUDA_PATH)\extras\visual_studio_integration\MSBuildExtensions\CUDA 13.5.props')">$(CUDA_PATH)\extras\visual_studio_integration\MSBuildExtensions</CudaBuildCustomizationsPath>
+    <CudaBuildCustomizationsPath Condition="'$(CudaBuildCustomizationsPath)' == '' AND Exists('$(ProgramW6432)\NVIDIA GPU Computing Toolkit\CUDA\v13.5\extras\visual_studio_integration\MSBuildExtensions\CUDA 13.5.props')">$(ProgramW6432)\NVIDIA GPU Computing Toolkit\CUDA\v13.5\extras\visual_studio_integration\MSBuildExtensions</CudaBuildCustomizationsPath>
+  </PropertyGroup>
   <ImportGroup Label="ExtensionSettings">
-    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA 13.5.props" />
+    <Import Project="$(CudaBuildCustomizationsPath)\CUDA 13.5.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
@@ -77,6 +85,8 @@
     </Link>
     <CudaCompile>
       <TargetMachinePlatform>64</TargetMachinePlatform>
+      <CodeGeneration>compute_75,compute_75;compute_89,sm_89</CodeGeneration>
+      <AdditionalOptions>-std=c++20 %(AdditionalOptions)</AdditionalOptions>
     </CudaCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -99,10 +109,12 @@
     </Link>
     <CudaCompile>
       <TargetMachinePlatform>64</TargetMachinePlatform>
+      <CodeGeneration>compute_75,compute_75;compute_89,sm_89</CodeGeneration>
+      <AdditionalOptions>-std=c++20 %(AdditionalOptions)</AdditionalOptions>
     </CudaCompile>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
-    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA 13.5.targets" />
+    <Import Project="$(CudaBuildCustomizationsPath)\CUDA 13.5.targets" />
   </ImportGroup>
 </Project>

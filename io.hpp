@@ -1,8 +1,6 @@
 #pragma once
+#include <iosfwd>
 #include <string>
-#include <cstdint>
-#include <iostream>
-#include <filesystem>
 #include "board.hpp"
 
 namespace sudoku {
@@ -11,7 +9,6 @@ namespace sudoku {
 		std::string message;
 	};
 
-	void printBoard(const sudoku::Board& board, std::filesystem::path output_file);
 	void printBoard(const sudoku::Board& board, std::ostream& output_stream);
-	InputResult loadBoard(const std::filesystem::path& filename, sudoku::Board& board);
+	InputResult loadBoard(std::istream& input_stream, sudoku::Board& board);
 }

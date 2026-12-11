@@ -1,7 +1,11 @@
+#include <charconv>
 #include <chrono>
-#include <string>
-#include <filesystem> 
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <string>
+#include <string_view>
+#include <vector>
 
 #include "cpu_solver.hpp"
 #include "gpu_solver.hpp"
@@ -10,16 +14,9 @@
 #include "board.hpp"
 
 namespace {
-	enum class SolverMode {
-		CPU,
-		GPU,
-		COMPARE
-	};
-
 	void printUsage() {
-		std::cout
-			<< "Usage: SudokuSolver [--cpu|--gpu|--compare] "
-			<< "input_file [output_file]\n";
+		std::cerr << "Usage: sudoku method count input_file output_file\n"
+			<< "  method: cpu or gpu; count: a positive integer\n";
 	}
 
 	bool isCorrectSolution(
@@ -66,167 +63,109 @@ sudoku::SolveResult runGpu(
 	return solve_result;
 }
 
-
-
 int main(int argc, char* argv[]) {
-	SolverMode mode = SolverMode::CPU;
-	int argument_index = 1;
-
-	if (argc > 1) {
-		const std::string option = argv[1];
-		if (option == "--cpu") {
-			mode = SolverMode::CPU;
-			++argument_index;
-		}
-		else if (option == "--gpu") {
-			mode = SolverMode::GPU;
-			++argument_index;
-		}
-		else if (option == "--compare") {
-			mode = SolverMode::COMPARE;
-			++argument_index;
-		}
-		else if (option == "--help") {
-			printUsage();
-			return 0;
-		}
-	}
-
-	const int remaining_arguments = argc - argument_index;
-	if (remaining_arguments < 1 || remaining_arguments > 2) {
+	if (argc != 5) {
 		printUsage();
 		return 1;
 	}
 
-	const std::filesystem::path input_file = argv[argument_index];
-	std::filesystem::path output_file;
-	const bool has_output_file = remaining_arguments == 2;
-	if (has_output_file) {
-		output_file = argv[argument_index + 1];
-	}
-
-	sudoku::Board input_board{};
-	const sudoku::InputResult result =
-		sudoku::loadBoard(input_file, input_board);
-	if (!result.valid) {
-		std::cerr << "Error loading board: " << result.message << std::endl;
+	const std::string_view method = argv[1];
+	const std::string_view count_text = argv[2];
+	std::size_t count = 0;
+	const auto count_end = count_text.data() + count_text.size();
+	const auto [ptr, error] = std::from_chars(count_text.data(), count_end, count);
+	if ((method != "cpu" && method != "gpu") ||
+		error != std::errc{} || ptr != count_end || count == 0) {
+		printUsage();
 		return 1;
 	}
 
-	if (!sudoku::isValidInput(input_board)) {
-		std::cerr << "Invalid input board." << std::endl;
+	const std::filesystem::path input_file = argv[3];
+	const std::filesystem::path output_file = argv[4];
+	std::ifstream input(input_file, std::ios::binary);
+	if (!input) {
+		std::cerr << "Could not open input file: " << input_file << '\n';
 		return 1;
 	}
 
-	sudoku::Board cpu_solution{};
-	sudoku::Board gpu_solution{};
-	double cpu_time = 0.0;
-	double gpu_time = 0.0;
-	GpuStats gpu_stats{};
-	std::string gpu_error;
-
-
-	sudoku::SolveResult solve_result = sudoku::SolveResult::ERROR;
-	sudoku::Board solved_board{};
-
-	if (mode == SolverMode::CPU) {
-		solve_result = runCpu(input_board, cpu_solution, cpu_time);
-		std::cout << "CPU: " << cpu_time << " ms\n";
-		solved_board = cpu_solution;
-	}
-	else if (mode == SolverMode::GPU) {
-		solve_result = runGpu(
-			input_board,
-			gpu_solution,
-			gpu_time,
-			gpu_stats,
-			gpu_error);
-		std::cout << "GPU: " << gpu_time << " ms\n";
-		std::cout
-			<< "GPU device: " << gpu_stats.device_time_ms << " ms"
-			<< ", BFS iterations: " << gpu_stats.bfs_iterations
-			<< ", warp iterations: " << gpu_stats.warp_iterations
-			<< ", thread iterations: " << gpu_stats.thread_iterations
-			<< ", DFS launches: " << gpu_stats.dfs_launches
-			<< ", DFS steps: " << gpu_stats.dfs_steps
-			<< ", expanded states: " << gpu_stats.expanded_states
-			<< ", peak frontier: " << gpu_stats.peak_frontier
-			<< ", capacity: " << gpu_stats.capacity
-			<< ", GPU DFS: "
-			<< (gpu_stats.used_gpu_dfs ? "yes" : "no")
-			<< '\n';
-		solved_board = gpu_solution;
-	}
-	else {
-		const sudoku::SolveResult cpu_result =
-			runCpu(input_board, cpu_solution, cpu_time);
-		const sudoku::SolveResult gpu_result =
-			runGpu(
-				input_board,
-				gpu_solution,
-				gpu_time,
-				gpu_stats,
-				gpu_error);
-		std::cout << "CPU: " << cpu_time << " ms\n";
-		std::cout << "GPU: " << gpu_time << " ms\n";
-		std::cout
-			<< "GPU device: " << gpu_stats.device_time_ms << " ms"
-			<< ", BFS iterations: " << gpu_stats.bfs_iterations
-			<< ", warp iterations: " << gpu_stats.warp_iterations
-			<< ", thread iterations: " << gpu_stats.thread_iterations
-			<< ", DFS launches: " << gpu_stats.dfs_launches
-			<< ", DFS steps: " << gpu_stats.dfs_steps
-			<< ", expanded states: " << gpu_stats.expanded_states
-			<< ", peak frontier: " << gpu_stats.peak_frontier
-			<< ", capacity: " << gpu_stats.capacity
-			<< ", GPU DFS: "
-			<< (gpu_stats.used_gpu_dfs ? "yes" : "no")
-			<< '\n';
-
-		if (cpu_result != gpu_result) {
-			std::cerr << "CPU and GPU returned different statuses.\n";
+	std::vector<sudoku::Board> boards;
+	for (std::size_t index = 0; index < count; ++index) {
+		sudoku::Board board{};
+		const sudoku::InputResult result = sudoku::loadBoard(input, board);
+		if (!result.valid) {
+			std::cerr << "Input line " << index + 1 << ": " << result.message << '\n';
 			return 1;
 		}
-		if (cpu_result == sudoku::SolveResult::SOLVED &&
-			(!isCorrectSolution(input_board, cpu_solution) ||
-			 !isCorrectSolution(input_board, gpu_solution))) {
-			std::cerr << "CPU or GPU returned an invalid solution.\n";
+		if (!sudoku::isValidInput(board)) {
+			std::cerr << "Input line " << index + 1 << ": invalid Sudoku givens.\n";
 			return 1;
 		}
-
-		solve_result = gpu_result;
-		solved_board = gpu_solution;
+		boards.push_back(board);
 	}
+	input.close();
 
-	if (solve_result == sudoku::SolveResult::ERROR) {
-		if (!gpu_error.empty()) {
-			std::cerr << "GPU error: " << gpu_error << '\n';
+	std::cout << "Solving " << count << " board(s) using " << method << ".\n";
+	for (std::size_t index = 0; index < count; ++index) {
+		sudoku::Board solved_board{};
+		double solve_time = 0.0;
+		GpuStats gpu_stats{};
+		std::string gpu_error;
+		const sudoku::SolveResult result = method == "gpu"
+			? runGpu(boards[index], solved_board, solve_time, gpu_stats, gpu_error)
+			: runCpu(boards[index], solved_board, solve_time);
+
+		std::cout
+			<< "Board " << index + 1 << '/' << count << ": " << solve_time << " ms";
+		if (method == "gpu") {
+			std::cout
+				<< ", GPU device: " << gpu_stats.device_time_ms << " ms"
+				<< ", BFS iterations: " << gpu_stats.bfs_iterations
+				<< ", warp iterations: " << gpu_stats.warp_iterations
+				<< ", thread iterations: " << gpu_stats.thread_iterations
+				<< ", DFS launches: " << gpu_stats.dfs_launches
+				<< ", DFS steps: " << gpu_stats.dfs_steps
+				<< ", expanded states: " << gpu_stats.expanded_states
+				<< ", peak frontier: " << gpu_stats.peak_frontier
+				<< ", capacity: " << gpu_stats.capacity
+				<< ", GPU DFS: " << (gpu_stats.used_gpu_dfs ? "yes" : "no");
 		}
-		else {
-			std::cerr << "Solver error.\n";
+		std::cout << '\n';
+
+		if (result == sudoku::SolveResult::ERROR) {
+			std::cerr << "Board " << index + 1 << ": solver error";
+			if (!gpu_error.empty()) std::cerr << ": " << gpu_error;
+			std::cerr << '\n';
+			return 1;
 		}
+		if (result == sudoku::SolveResult::INVALID_INPUT) {
+			std::cerr << "Board " << index + 1 << ": invalid input.\n";
+			return 1;
+		}
+		if (result == sudoku::SolveResult::UNSOLVABLE) {
+			std::cerr << "Board " << index + 1 << ": no solution.\n";
+			return 1;
+		}
+		if (!isCorrectSolution(boards[index], solved_board)) {
+			std::cerr << "Board " << index + 1 << ": invalid solution.\n";
+			return 1;
+		}
+		boards[index] = solved_board;
+	}
+	
+	std::ofstream output(output_file, std::ios::binary);
+	if (!output) {
+		std::cerr << "Could not open output file: " << output_file << '\n';
 		return 1;
 	}
-	if (solve_result == sudoku::SolveResult::INVALID_INPUT) {
-		std::cerr << "Invalid input board.\n";
+	for (const sudoku::Board& board : boards) {
+		sudoku::printBoard(board, output);
+	}
+	output.close();
+	if (!output) {
+		std::cerr << "Could not write output file: " << output_file << '\n';
 		return 1;
 	}
-	if (solve_result == sudoku::SolveResult::UNSOLVABLE) {
-		std::cerr << "The Sudoku puzzle is unsolvable." << std::endl;
-		return 1;
-	}
-
-	if (!isCorrectSolution(input_board, solved_board)) {
-		std::cerr << "The solution is not valid." << std::endl;
-		return 1;
-	}
-
-	if (has_output_file) {
-		sudoku::printBoard(solved_board, output_file);
-	}
-	else {
-		sudoku::printBoard(solved_board, std::cout);
-	}
+	std::cout << "Wrote " << count << " solution(s) to " << output_file << '\n';
 	return 0;
 }
 

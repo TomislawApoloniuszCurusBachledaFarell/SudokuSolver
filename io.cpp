@@ -1,82 +1,41 @@
 #include "io.hpp"
-#include <filesystem>
-#include <fstream>
+#include <istream>
+#include <ostream>
 
 namespace sudoku {
-	// z za³o¿enia tablica wejœciowa jest poprawnie wype³niona, wiêc nie sprawdzamy poprawnoœci danych wejœciowych
 	void printBoard(const sudoku::Board& board, std::ostream& output_stream) {
-		for (int row = 0; row < sudoku::BOARD_SIZE; ++row) {
-			for (int col = 0; col < sudoku::BOARD_SIZE; ++col) {
-			std::uint8_t value = board.squares[sudoku::getIndex(row, col)];
-				if (value == 0) {
-					output_stream << ". ";
-				}
-				else {
-					output_stream << static_cast<int>(value) << " ";
-				}
-			}
-			output_stream << std::endl;
+		char line[sudoku::BOARD_CELLS + 2];
+		for (int index = 0; index < sudoku::BOARD_CELLS; ++index) {
+			line[index] = static_cast<char>('0' + board.squares[index]);
 		}
+		line[sudoku::BOARD_CELLS] = '\r';
+		line[sudoku::BOARD_CELLS + 1] = '\n';
+		output_stream.write(line, sizeof(line));
 	}
 
-
-	void printBoard(const sudoku::Board& board, std::filesystem::path output_file) {
-		std::ofstream file(output_file);
-		if (!file.is_open()) {
-			std::cerr << "Could not open output file: " << output_file << std::endl;
-			return;
-		}
-		printBoard(board, file);
-		file.close();
-	}
-
-	InputResult loadBoard(const std::filesystem::path& filename, sudoku::Board& board) {
-		std::ifstream file(filename);
-		if (!file.is_open()) {
-			return { false, "Could not open file: " + filename.string() };
-		}
-
-		auto fail = [&file](const std::string& message) {
-			file.close();
-			return InputResult{ false, message };
-		};
-
-		sudoku::Board temp_board = {};
+	InputResult loadBoard(std::istream& input_stream, sudoku::Board& board) {
 		std::string line;
-		int row = 0;
-		while (std::getline(file, line)) {
-			if (line.empty()) continue;
-			if (row >= sudoku::BOARD_SIZE) {
-				return fail("Too many rows in the input file.");
-			}
-			int col = 0;
-			for (char ch : line) {
-				if (ch == ' ' || ch == '\t' || ch == '\r') continue;
-				if (col >= sudoku::BOARD_SIZE) {
-					return fail("Too many columns in row " + std::to_string(row + 1));
-				}
-				if (ch == '.' || ch == '0') {
-					temp_board.squares[sudoku::getIndex(row, col)] = 0;
-				}
-				else if (ch >= '1' && ch <= '9') {
-					temp_board.squares[sudoku::getIndex(row, col)] =
-						static_cast<std::uint8_t>(ch - '0');
-				}
-				else {
-					return fail("Invalid character '" + std::string(1, ch) + "' in row " + std::to_string(row + 1));
-				}
-				col++;
-			}
-			if (col != sudoku::BOARD_SIZE) {
-				return fail("Not enough columns in row " + std::to_string(row + 1));
-			}
-			row++;
+		if (!std::getline(input_stream, line)) {
+			return { false, input_stream.eof() && !input_stream.bad()
+				? "Not enough boards in the input file for the requested count."
+				: "Could not read the input file." };
 		}
-		if (row != sudoku::BOARD_SIZE) {
-			return fail("Not enough rows in the input file.");
+		if (!input_stream.eof() && !line.empty() && line.back() == '\r') {
+			line.pop_back();
+		}
+		if (line.size() != sudoku::BOARD_CELLS) {
+			return { false, "Expected exactly 81 digits." };
+		}
+
+		sudoku::Board temp_board{};
+		for (int index = 0; index < sudoku::BOARD_CELLS; ++index) {
+			const char digit = line[index];
+			if (digit < '0' || digit > '9') {
+				return { false, "Only digits 0 through 9 are allowed." };
+			}
+			temp_board.squares[index] = static_cast<std::uint8_t>(digit - '0');
 		}
 		board = temp_board;
-		file.close();
-		return { true, "" };
+		return { true, {} };
 	}
 }
